@@ -5,9 +5,12 @@ import pandas as pd
 
 st.set_page_config(
     page_title="Complaint Management System",
-    page_icon="📋"
+    page_icon="📋",
+    layout="wide"
 )
-# Database Connection
+
+# ---------------- DATABASE CONNECTION ----------------
+
 def connect_db():
     return mysql.connector.connect(
         host=st.secrets["mysql"]["host"],
@@ -21,164 +24,298 @@ def connect_db():
         use_pure=True
     )
 
-# Main Heading
-st.title("📋 Complaint Management System")
-st.write("Welcome to Complaint Management System.")
-st.divider()
 
-# Sidebar Menu
-st.sidebar.title("Menu")
+# ---------------- CUSTOM DESIGN ----------------
+
+st.markdown("""
+<style>
+.stApp {
+    background-color: #F8F9FC;
+}
+
+.block-container {
+    padding-top: 2rem;
+}
+
+[data-testid="stSidebar"] {
+    background-color: #172554;
+}
+
+[data-testid="stSidebar"] * {
+    color: white !important;
+}
+
+.dashboard-card {
+    background: white;
+    padding: 22px;
+    border-radius: 14px;
+    border: 1px solid #E5E7EB;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.04);
+    min-height: 125px;
+}
+
+.card-label {
+    color: #64748B;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.card-number {
+    color: #172554;
+    font-size: 32px;
+    font-weight: 750;
+    margin-top: 8px;
+}
+
+.card-icon {
+    font-size: 23px;
+}
+</style>
+""", unsafe_allow_html=True)
+
+
+# ---------------- SIDEBAR ----------------
+
+st.sidebar.markdown("# 📋 CMS Portal")
+st.sidebar.caption("Complaint Management System")
+st.sidebar.divider()
 
 choice = st.sidebar.radio(
-    "Select an Option",
-    ["Home", "Register Complaint", "View Complaints", "Search Complaint"]
+    "NAVIGATION",
+    [
+        "Dashboard",
+        "Register Complaint",
+        "View Complaints",
+        "Search Complaint"
+    ]
 )
 
-# Home Dashboard
-if choice == "Home":
+st.sidebar.divider()
+st.sidebar.caption("Complaint Management Portal")
 
-    st.subheader("Complaint Dashboard")
+
+# ---------------- PAGE HEADER ----------------
+
+st.title("📋 Complaint Management System")
+st.caption("Manage, monitor and resolve customer complaints efficiently.")
+st.divider()
+
+
+# ---------------- DASHBOARD ----------------
+
+if choice == "Dashboard":
+
+    st.subheader("Welcome to Your Dashboard 👋")
+    st.write("Here is an overview of your complaint management system.")
+
+    if st.button("🔄 Refresh Dashboard"):
+        st.rerun()
 
     try:
         conn = connect_db()
         cursor = conn.cursor()
 
-        cursor.execute("SELECT COUNT(*) FROM Complaints")
-        total = cursor.fetchone()[0]
+        cursor.execute("""
+            SELECT
+                COUNT(*),
+                SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END),
+                SUM(CASE WHEN status = 'In Progress' THEN 1 ELSE 0 END),
+                SUM(CASE WHEN status = 'Resolved' THEN 1 ELSE 0 END)
+            FROM Complaints
+        """)
 
-        cursor.execute("SELECT COUNT(*) FROM Complaints WHERE status='Pending'")
-        pending = cursor.fetchone()[0]
+        result = cursor.fetchone()
 
-        cursor.execute("SELECT COUNT(*) FROM Complaints WHERE status='In Progress'")
-        progress = cursor.fetchone()[0]
+        total = result[0] or 0
+        pending = result[1] or 0
+        progress = result[2] or 0
+        resolved = result[3] or 0
 
-        cursor.execute("SELECT COUNT(*) FROM Complaints WHERE status='Resolved'")
-        resolved = cursor.fetchone()[0]
+        # Dashboard Cards
+        st.markdown("### 📊 Complaint Overview")
 
-        col1, col2 = st.columns(2)
-        col1.metric("Total Complaints", total)
-        col2.metric("Pending Complaints", pending)
+        col1, col2, col3, col4 = st.columns(4)
 
-        col3, col4 = st.columns(2)
-        col3.metric("In Progress", progress)
-        col4.metric("Resolved", resolved)
+        cards = [
+            (col1, "📋", "Total Complaints", total),
+            (col2, "⏳", "Pending", pending),
+            (col3, "🔄", "In Progress", progress),
+            (col4, "✅", "Resolved", resolved)
+        ]
 
-        st.success("Database Connected Successfully!")
+        for col, icon, label, number in cards:
+            with col:
+                st.markdown(f"""
+                <div class="dashboard-card">
+                    <div class="card-icon">{icon}</div>
+                    <div class="card-label">{label}</div>
+                    <div class="card-number">{number}</div>
+                </div>
+                """, unsafe_allow_html=True)
+
+        st.write("")
+
+        # Charts
+        st.markdown("### 📈 Complaint Analytics")
+
+        chart_col, info_col = st.columns([2, 1])
+
+        with chart_col:
+            st.markdown("**Complaints by Status**")
+
+            chart_data = pd.DataFrame({
+                "Status": ["Pending", "In Progress", "Resolved"],
+                "Complaints": [pending, progress, resolved]
+            })
+
+            st.bar_chart(
+                chart_data.set_index("Status"),
+                use_container_width=True
+            )
+
+        with info_col:
+            st.markdown("**Resolution Summary**")
+
+            if total > 0:
+                resolution_rate = round((resolved / total) * 100, 1)
+            else:
+                resolution_rate = 0
+
+            st.metric("Resolution Rate", f"{resolution_rate}%")
+            st.metric("Unresolved Complaints", pending + progress)
+
+            st.progress(resolution_rate / 100)
+
+        st.divider()
+
+        # Recent Complaints
+        st.markdown("### 🕒 Recent Complaints")
+
+        recent_query = """
+            SELECT
+                c.complaint_id AS 'Complaint ID',
+                cu.customer_name AS 'Customer Name',
+                c.complaint_title AS 'Complaint Title',
+                c.complaint_date AS 'Date',
+                c.status AS 'Status'
+            FROM Complaints c
+            JOIN Customers cu
+            ON c.customer_id = cu.customer_id
+            ORDER BY c.complaint_id DESC
+            LIMIT 5
+        """
+
+        recent_df = pd.read_sql(recent_query, conn)
+
+        if not recent_df.empty:
+            st.dataframe(
+                recent_df,
+                use_container_width=True,
+                hide_index=True
+            )
+        else:
+            st.info("No complaints registered yet.")
+
+        st.success("🟢 Database Connected Successfully!")
 
         cursor.close()
         conn.close()
 
     except Exception as e:
-        st.error("Database Connection Failed!")
+        st.error("Dashboard could not be loaded.")
         st.write(e)
 
-# Register Complaint
+
+# ---------------- REGISTER COMPLAINT ----------------
+
 elif choice == "Register Complaint":
 
-    st.subheader("Register a New Complaint")
+    st.subheader("📝 Register a New Complaint")
+    st.write("Enter customer and complaint details below.")
 
     with st.form("complaint_form"):
 
-        name = st.text_input("Customer Name")
-        email = st.text_input("Email")
+        st.markdown("#### Customer Information")
+
+        name = st.text_input("Customer Name *")
+        email = st.text_input("Email Address")
         phone = st.text_input("Phone Number")
 
-        title = st.text_input("Complaint Title")
-        description = st.text_area("Complaint Description")
+        st.divider()
+        st.markdown("#### Complaint Information")
 
-        submit = st.form_submit_button("Submit Complaint")
+        title = st.text_input("Complaint Title *")
+        description = st.text_area("Complaint Description *")
+
+        submit = st.form_submit_button(
+            "📨 Submit Complaint",
+            use_container_width=True
+        )
 
         if submit:
 
-            if name and title and description:
+            if name.strip() and title.strip() and description.strip():
+
+                conn = None
+                cursor = None
 
                 try:
                     conn = connect_db()
                     cursor = conn.cursor()
 
                     cursor.execute(
-                        "INSERT INTO Customers (customer_name, email, phone) VALUES (%s, %s, %s)",
-                        (name, email, phone)
+                        """
+                        INSERT INTO Customers
+                        (customer_name, email, phone)
+                        VALUES (%s, %s, %s)
+                        """,
+                        (name.strip(), email.strip(), phone.strip())
                     )
 
                     customer_id = cursor.lastrowid
 
                     cursor.execute(
-                        """INSERT INTO Complaints
-                        (customer_id, complaint_title, complaint_description, complaint_date)
-                        VALUES (%s, %s, %s, CURDATE())""",
-                        (customer_id, title, description)
+                        """
+                        INSERT INTO Complaints
+                        (customer_id, complaint_title,
+                         complaint_description, complaint_date)
+                        VALUES (%s, %s, %s, CURDATE())
+                        """,
+                        (customer_id, title.strip(), description.strip())
                     )
 
+                    complaint_id = cursor.lastrowid
                     conn.commit()
 
-                    st.success("Complaint Registered Successfully!")
-
-                    cursor.close()
-                    conn.close()
+                    st.success("🎉 Complaint Registered Successfully!")
+                    st.info(f"Your Complaint ID is: {complaint_id}")
 
                 except Exception as e:
-                    st.error("Error!")
+                    if conn:
+                        conn.rollback()
+                    st.error("Unable to register complaint.")
                     st.write(e)
 
-            else:
-                st.warning("Please fill all required fields.")
+                finally:
+                    if cursor:
+                        cursor.close()
+                    if conn and conn.is_connected():
+                        conn.close()
 
-# View Complaints
+            else:
+                st.warning("Please fill all required fields marked with *.")
+
+
+# ---------------- VIEW COMPLAINTS ----------------
+
 elif choice == "View Complaints":
 
-    st.subheader("All Registered Complaints")
+    st.subheader("📁 All Registered Complaints")
 
     try:
         conn = connect_db()
 
         query = """
-        SELECT
-            c.complaint_id,
-            cu.customer_name,
-            cu.email,
-            cu.phone,
-            c.complaint_title,
-            c.complaint_description,
-            c.complaint_date,
-            c.status
-        FROM Complaints c
-        JOIN Customers cu
-        ON c.customer_id = cu.customer_id
-        ORDER BY c.complaint_id DESC
-        """
-
-        df = pd.read_sql(query, conn)
-
-        if not df.empty:
-            st.dataframe(df, use_container_width=True)
-        else:
-            st.info("No complaints found.")
-
-        conn.close()
-
-    except Exception as e:
-        st.error("Error loading complaints!")
-        st.write(e)
-
-# Search Complaint
-elif choice == "Search Complaint":
-
-    st.subheader("Search Complaint")
-
-    complaint_id = st.number_input(
-        "Enter Complaint ID",
-        min_value=1,
-        step=1
-    )
-
-    if st.button("Search Complaint"):
-
-        try:
-            conn = connect_db()
-            cursor = conn.cursor()
-
-            query = """
             SELECT
                 c.complaint_id,
                 cu.customer_name,
@@ -191,30 +328,133 @@ elif choice == "Search Complaint":
             FROM Complaints c
             JOIN Customers cu
             ON c.customer_id = cu.customer_id
-            WHERE c.complaint_id = %s
+            ORDER BY c.complaint_id DESC
+        """
+
+        df = pd.read_sql(query, conn)
+        conn.close()
+
+        if not df.empty:
+
+            search_text = st.text_input("🔍 Search by customer or complaint title")
+
+            status_options = ["All"] + sorted(
+                df["status"].dropna().unique().tolist()
+            )
+
+            selected_status = st.selectbox(
+                "Filter by Status",
+                status_options
+            )
+
+            filtered_df = df.copy()
+
+            if search_text:
+                mask = (
+                    filtered_df["customer_name"].str.contains(
+                        search_text, case=False, na=False
+                    )
+                    | filtered_df["complaint_title"].str.contains(
+                        search_text, case=False, na=False
+                    )
+                )
+                filtered_df = filtered_df[mask]
+
+            if selected_status != "All":
+                filtered_df = filtered_df[
+                    filtered_df["status"] == selected_status
+                ]
+
+            st.caption(f"Showing {len(filtered_df)} complaint(s)")
+
+            st.dataframe(
+                filtered_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+        else:
+            st.info("No complaints found.")
+
+    except Exception as e:
+        st.error("Error loading complaints!")
+        st.write(e)
+
+
+# ---------------- SEARCH COMPLAINT ----------------
+
+elif choice == "Search Complaint":
+
+    st.subheader("🔍 Search Complaint")
+    st.write("Enter your Complaint ID to view its details.")
+
+    complaint_id = st.number_input(
+        "Enter Complaint ID",
+        min_value=1,
+        step=1
+    )
+
+    if st.button("🔎 Search Complaint", use_container_width=True):
+
+        conn = None
+        cursor = None
+
+        try:
+            conn = connect_db()
+            cursor = conn.cursor()
+
+            query = """
+                SELECT
+                    c.complaint_id,
+                    cu.customer_name,
+                    cu.email,
+                    cu.phone,
+                    c.complaint_title,
+                    c.complaint_description,
+                    c.complaint_date,
+                    c.status
+                FROM Complaints c
+                JOIN Customers cu
+                ON c.customer_id = cu.customer_id
+                WHERE c.complaint_id = %s
             """
 
             cursor.execute(query, (complaint_id,))
             record = cursor.fetchone()
 
             if record:
-                st.success("Complaint Found!")
 
-                st.write("**Complaint ID:**", record[0])
-                st.write("**Customer Name:**", record[1])
-                st.write("**Email:**", record[2])
-                st.write("**Phone:**", record[3])
+                st.success("✅ Complaint Found!")
+
+                col1, col2 = st.columns(2)
+
+                with col1:
+                    st.markdown("#### Customer Details")
+                    st.write("**Customer Name:**", record[1])
+                    st.write("**Email:**", record[2])
+                    st.write("**Phone:**", record[3])
+
+                with col2:
+                    st.markdown("#### Complaint Details")
+                    st.write("**Complaint ID:**", record[0])
+                    st.write("**Date:**", record[6])
+                    st.write("**Status:**", record[7])
+
+                st.divider()
+
+                st.markdown("#### Complaint Information")
                 st.write("**Title:**", record[4])
                 st.write("**Description:**", record[5])
-                st.write("**Date:**", record[6])
-                st.write("**Status:**", record[7])
 
             else:
                 st.warning("No Complaint Found!")
 
-            cursor.close()
-            conn.close()
-
         except Exception as e:
-            st.error("Error!")
+            st.error("Error searching complaint!")
             st.write(e)
+
+        finally:
+            if cursor:
+                cursor.close()
+            if conn and conn.is_connected():
+                conn.close()
