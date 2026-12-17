@@ -7,15 +7,20 @@ st.set_page_config(
     page_title="Complaint Management System",
     page_icon="📋"
 )
-
 # Database Connection
 def connect_db():
     return mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="1234",
-        database="ComplaintDB"
+        host=st.secrets["mysql"]["host"],
+        port=st.secrets["mysql"]["port"],
+        user=st.secrets["mysql"]["user"],
+        password=st.secrets["mysql"]["password"],
+        database=st.secrets["mysql"]["database"],
+        ssl_ca="/etc/ssl/certs/ca-certificates.crt",
+        ssl_verify_cert=True,
+        ssl_verify_identity=True,
+        use_pure=True
     )
+
 # Main Heading
 st.title("📋 Complaint Management System")
 st.write("Welcome to Complaint Management System.")
