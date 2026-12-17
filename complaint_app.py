@@ -24,44 +24,66 @@ def connect_db():
         use_pure=True
     )
 
-
 # ---------------- CUSTOM DESIGN ----------------
 
 st.markdown("""
 <style>
+
+/* Main Background */
 .stApp {
     background-color: #F8F9FC;
+    color: #263248;
 }
 
-.block-container {
-    padding-top: 2rem;
+/* Main Page Text */
+.stApp p,
+.stApp label,
+.stApp .stMarkdown,
+.stApp [data-testid="stMetricLabel"] {
+    color: #263248 !important;
 }
 
+/* Main Headings */
+.stApp h1, .stApp h2, .stApp h3,
+.stApp h4 {
+    color: #172554 !important;
+}
+
+/* Sidebar */
 [data-testid="stSidebar"] {
     background-color: #172554;
 }
 
 [data-testid="stSidebar"] * {
-    color: white !important;
+    color: #FFFFFF !important;
 }
 
+/* Input Fields */
+.stApp input,
+.stApp textarea,
+.stApp [data-baseweb="select"] * {
+    color: #263248 !important;
+    background-color: #FFFFFF !important;
+}
+
+/* Dashboard Cards */
 .dashboard-card {
-    background: white;
+    background: #FFFFFF;
     padding: 22px;
     border-radius: 14px;
-    border: 1px solid #E5E7EB;
-    box-shadow: 0 3px 10px rgba(0,0,0,0.04);
+    border: 1px solid #DCE3EF;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.05);
     min-height: 125px;
 }
 
 .card-label {
-    color: #64748B;
+    color: #475569 !important;
     font-size: 14px;
     font-weight: 600;
 }
 
 .card-number {
-    color: #172554;
+    color: #172554 !important;
     font-size: 32px;
     font-weight: 750;
     margin-top: 8px;
@@ -70,8 +92,30 @@ st.markdown("""
 .card-icon {
     font-size: 23px;
 }
+
+/* Buttons */
+.stButton button,
+.stFormSubmitButton button {
+    background-color: #2563EB;
+    color: #FFFFFF !important;
+    border-radius: 8px;
+    border: none;
+}
+
+.stButton button:hover,
+.stFormSubmitButton button:hover {
+    background-color: #1D4ED8;
+    color: #FFFFFF !important;
+}
+
+/* Dataframe */
+[data-testid="stDataFrame"] {
+    background-color: #FFFFFF;
+}
+
 </style>
 """, unsafe_allow_html=True)
+
 
 
 # ---------------- SIDEBAR ----------------
