@@ -152,22 +152,17 @@ st.markdown("""
 
 # ---------------- SIDEBAR ----------------
 
-st.sidebar.markdown("# 📋 CMS Portal")
-st.sidebar.caption("Complaint Management System")
-st.sidebar.divider()
-
 choice = st.sidebar.radio(
     "NAVIGATION",
     [
         "Dashboard",
         "Register Complaint",
+        "Manage Complaints",
         "View Complaints",
         "Search Complaint"
     ]
 )
 
-st.sidebar.divider()
-st.sidebar.caption("Complaint Management Portal")
 
 
 # ---------------- PAGE HEADER ----------------
@@ -292,7 +287,19 @@ if choice == "Dashboard":
         else:
             st.info("No complaints registered yet.")
 
-        st.success("🟢 Database Connected Successfully!")
+       
+st.markdown("""
+<div style="
+    background-color: #064E3B;
+    color: #FFFFFF;
+    padding: 15px;
+    border-radius: 8px;
+    font-weight: 600;
+">
+    🟢 Database Connected Successfully!
+</div>
+""", unsafe_allow_html=True)
+
 
         cursor.close()
         conn.close()
@@ -383,6 +390,121 @@ elif choice == "Register Complaint":
 
 
 # ---------------- VIEW COMPLAINTS ----------------
+
+# ---------------- MANAGE COMPLAINTS ----------------
+
+elif choice == "Manage Complaints":
+
+    st.subheader("⚙️ Manage Complaints")
+    st.write("Select a complaint and update its status.")
+
+    conn = None
+    cursor = None
+
+    try:
+        conn = connect_db()
+
+        query = """
+            SELECT
+                c.complaint_id,
+                cu.customer_name,
+                c.complaint_title,
+                c.complaint_date,
+                c.status
+            FROM Complaints c
+            JOIN Customers cu
+            ON c.customer_id = cu.customer_id
+            ORDER BY c.complaint_id DESC
+        """
+
+        df = pd.read_sql(query, conn)
+
+        if not df.empty:
+
+            st.markdown("### 📋 Registered Complaints")
+
+            st.dataframe(
+                df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            complaint_ids = df["complaint_id"].tolist()
+
+            selected_id = st.selectbox(
+                "Select Complaint ID",
+                complaint_ids
+            )
+
+            selected_complaint = df[
+                df["complaint_id"] == selected_id
+            ].iloc[0]
+
+            st.write(
+                "**Customer:**",
+                selected_complaint["customer_name"]
+            )
+
+            st.write(
+                "**Complaint:**",
+                selected_complaint["complaint_title"]
+            )
+
+            st.write(
+                "**Current Status:**",
+                selected_complaint["status"]
+            )
+
+            status_options = [
+                "Pending",
+                "In Progress",
+                "Resolved"
+            ]
+
+            current_status = selected_complaint["status"]
+
+            new_status = st.selectbox(
+                "Update Complaint Status",
+                status_options,
+                index=(
+                    status_options.index(current_status)
+                    if current_status in status_options
+                    else 0
+                )
+            )
+
+            if st.button("💾 Update Status"):
+
+                cursor = conn.cursor()
+
+                cursor.execute(
+                    """
+                    UPDATE Complaints
+                    SET status = %s
+                    WHERE complaint_id = %s
+                    """,
+                    (new_status, selected_id)
+                )
+
+                conn.commit()
+
+                st.success("Complaint status updated successfully!")
+                st.rerun()
+
+        else:
+            st.info("No complaints available to manage.")
+
+    except Exception as e:
+        st.error("Unable to manage complaints.")
+        st.write(e)
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if conn and conn.is_connected():
+            conn.close()
+
 
 elif choice == "View Complaints":
 
