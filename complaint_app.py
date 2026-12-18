@@ -49,14 +49,46 @@ st.markdown("""
     color: #172554 !important;
 }
 
-/* Sidebar */
+/* SIDEBAR THEME FIX */
+
 [data-testid="stSidebar"] {
-    background-color: #172554;
+    background-color: #172554 !important;
 }
 
-[data-testid="stSidebar"] * {
+/* All sidebar text */
+[data-testid="stSidebar"],
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] span,
+[data-testid="stSidebar"] label,
+[data-testid="stSidebar"] div,
+[data-testid="stSidebar"] h1,
+[data-testid="stSidebar"] h2,
+[data-testid="stSidebar"] h3 {
     color: #FFFFFF !important;
 }
+
+/* Navigation radio labels */
+[data-testid="stSidebar"] [role="radiogroup"] label,
+[data-testid="stSidebar"] [role="radiogroup"] label p {
+    color: #FFFFFF !important;
+}
+
+/* Selected navigation option */
+[data-testid="stSidebar"] [role="radio"][aria-checked="true"] {
+    background-color: #3155A4 !important;
+    border-radius: 8px;
+}
+
+/* Radio circles */
+[data-testid="stSidebar"] [role="radio"] div {
+    color: #FFFFFF !important;
+}
+
+/* Sidebar divider */
+[data-testid="stSidebar"] hr {
+    border-color: #64748B !important;
+}
+
 
 /* Input Fields */
 .stApp input,
