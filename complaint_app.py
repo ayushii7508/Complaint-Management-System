@@ -287,7 +287,7 @@ if choice == "Dashboard":
         else:
             st.info("No complaints registered yet.")
 
-       
+   
 st.markdown("""
 <div style="
     background-color: #064E3B;
@@ -299,6 +299,7 @@ st.markdown("""
     🟢 Database Connected Successfully!
 </div>
 """, unsafe_allow_html=True)
+    
 
 
         cursor.close()
